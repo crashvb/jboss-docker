@@ -30,6 +30,7 @@ pipeline {
 								--builder "${builder}" \
 								--platform linux/amd64,linux/arm64 \
 								--tag "${env.DOCKER_IMAGE_NAME}:${env.DOCKER_TAG}" \
+								--build-arg "JBOSS_ACCEPT_LICENSE=${env.JBOSS_ACCEPT_LICENSE ?: 'false'}" \
 								--build-arg "org_opencontainers_image_created=${env.tag_date}" \
 								--build-arg "org_opencontainers_image_revision=${env.tag_commit}" \
 								--no-cache \

@@ -15,13 +15,20 @@ LABEL \
 
 # Install packages, download files ...
 ENV JBOSS_HOME=/usr/share/jboss
-# Note: https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=863199
+ARG JBOSS_MANIFEST=1.9.1.GA-redhat-00002
+ARG INSTALLER_VERSION=1.3.15.Final-redhat-00002
+ARG INSTALLER_SHA256=b9f2c5838b2d3bb6ee50cf52d6aa8e42cf22cad986576b46ce59acc80e1cdb5a
 # hadolint ignore=DL4006
-RUN mkdir --parents ${JBOSS_HOME} /usr/share/man/man1 && \
-	docker-apt gnupg openjdk-8-jdk-headless && \
-	wget --quiet --output-document=- http://download.jboss.org/jbossas/7.1/jboss-as-7.1.1.Final/jboss-as-7.1.1.Final.tar.gz | \
-	tar --directory=${JBOSS_HOME} --extract --gzip --strip-components=1 && \
-	wget --quiet --output-document=${JBOSS_HOME}/jboss-modules.jar https://repo1.maven.org/maven2/org/jboss/modules/jboss-modules/1.1.5.GA/jboss-modules-1.1.5.GA.jar
+RUN mkdir --parents /usr/share/man/man1 && \
+	docker-apt openjdk-21-jdk-headless procps && \
+	wget --quiet --output-document=/tmp/installer.jar \
+		"https://maven.repository.redhat.com/ga/org/wildfly/prospero/prospero-cli/${INSTALLER_VERSION}/prospero-cli-${INSTALLER_VERSION}-shaded.jar" && \
+	echo "${INSTALLER_SHA256}  /tmp/installer.jar" | sha256sum --check --strict && \
+	java -jar /tmp/installer.jar install --profile=eap-8.1 \
+		--manifest="org.jboss.eap.channels:eap-8.1:${JBOSS_MANIFEST}" \
+		--repositories=https://maven.repository.redhat.com/ga/ \
+		--dir="${JBOSS_HOME}" --accept-license-agreements && \
+	rm --force /tmp/installer.jar
 
 # Configure: jboss
 RUN useradd --comment="JBoss Daemon" --home=${JBOSS_HOME} --shell=/bin/bash jboss && \
